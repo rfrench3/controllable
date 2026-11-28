@@ -111,6 +111,8 @@ void Gamepad::setPollController(bool windowActive)
         // Window unfocused: Pausing controller polling
         m_timer->stop();
         polling_active = false;
+        m_repeatStates.clear();
+        leftY_prev = 0.0;
     }
 }
 
@@ -157,6 +159,7 @@ void Gamepad::pollSDL()
                 setFocusedController(NO_CONTROLLER);
                 setGamepadActive(false);
             }
+            m_repeatStates.erase(event.gdevice.which);
             break;
         }
     }
@@ -271,7 +274,7 @@ void Gamepad::processRepeats()
         auto &state = pair.second;
 
         if (!(state.upHeld ^ state.downHeld))
-            break;
+            continue;
 
         if (state.upHeld && now >= state.upNextFire) {
             Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_UP, true);
