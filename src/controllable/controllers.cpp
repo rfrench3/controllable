@@ -40,6 +40,10 @@ void Gamepad::setGamepadActive(bool active)
         return;
 
     m_gamepadActive = active;
+
+    if (!active)
+        setFocusedController(NO_CONTROLLER);
+
     Q_EMIT gamepadActiveChanged();
 }
 
@@ -214,6 +218,12 @@ void Gamepad::handleGamepadAdded(SDL_JoystickID which)
 
     if (newGamepad) {
         qDebug() << "Gamepad Opened Name:" << SDL_GetGamepadName(newGamepad);
+
+        // Connecting new controllers sets them as focused to indicate the presence
+        // of controller support (especially on handhelds), which may not be immediately obvious otherwise.
+        // TODO: make this configurable
+        setFocusedController(which);
+        setGamepadActive(true);
     } else {
         qWarning() << "Could not open gamepad!" << SDL_GetError();
     }
@@ -326,6 +336,16 @@ namespace
 int s_emulatingDepth = 0;
 }
 
+ScopedEmulation::ScopedEmulation()
+{
+    ++s_emulatingDepth;
+}
+
+ScopedEmulation::~ScopedEmulation()
+{
+    --s_emulatingDepth;
+}
+
 bool isEmulating()
 {
     return s_emulatingDepth > 0;
@@ -336,10 +356,9 @@ void sendButtonPressed(QQuickItem *item, Qt::Key key)
     if (!item)
         return;
 
-    ++s_emulatingDepth;
+    ScopedEmulation guard;
     QKeyEvent keyEvent(QEvent::KeyPress, key, Qt::NoModifier);
     QCoreApplication::sendEvent(item, &keyEvent);
-    --s_emulatingDepth;
 }
 
 void sendButtonReleased(QQuickItem *item, Qt::Key key)
@@ -347,10 +366,9 @@ void sendButtonReleased(QQuickItem *item, Qt::Key key)
     if (!item)
         return;
 
-    ++s_emulatingDepth;
+    ScopedEmulation guard;
     QKeyEvent keyEvent(QEvent::KeyRelease, key, Qt::NoModifier);
     QCoreApplication::sendEvent(item, &keyEvent);
-    --s_emulatingDepth;
 }
 
 void sendMousePressed(QQuickItem *item)
@@ -358,7 +376,7 @@ void sendMousePressed(QQuickItem *item)
     if (!item)
         return;
 
-    ++s_emulatingDepth;
+    ScopedEmulation guard;
     qreal pos_x = item->x();
     qreal pos_y = item->y();
 
@@ -366,7 +384,6 @@ void sendMousePressed(QQuickItem *item)
     QMouseEvent event =
         QMouseEvent(QEvent::MouseButtonPress, QPointF(), point, Qt::MouseButton::LeftButton, Qt::MouseButton::LeftButton, Qt::KeyboardModifier::NoModifier);
     QCoreApplication::sendEvent(item, &event);
-    --s_emulatingDepth;
 }
 
 void sendMouseReleased(QQuickItem *item)
@@ -374,7 +391,7 @@ void sendMouseReleased(QQuickItem *item)
     if (!item)
         return;
 
-    ++s_emulatingDepth;
+    ScopedEmulation guard;
     qreal pos_x = item->x();
     qreal pos_y = item->y();
 
@@ -382,6 +399,5 @@ void sendMouseReleased(QQuickItem *item)
     QMouseEvent event =
         QMouseEvent(QEvent::MouseButtonRelease, QPointF(), point, Qt::MouseButton::LeftButton, Qt::MouseButton::NoButton, Qt::KeyboardModifier::NoModifier);
     QCoreApplication::sendEvent(item, &event);
-    --s_emulatingDepth;
 }
 }

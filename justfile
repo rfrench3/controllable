@@ -79,7 +79,7 @@ build-flatpak: output
 
 # host
 install-rpm package:
-    sudo rpm -Uvh --replacepkgs {{ package }}
+    sudo rpm -Uvh --replacepkgs --nosignature {{ package }}
 
 [private]
 output:

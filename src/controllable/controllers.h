@@ -36,10 +36,19 @@ namespace InputEmulator
 {
 bool isEmulating();
 
-void sendButtonPressed(QQuickItem *item, Qt::Key key);
-void sendButtonReleased(QQuickItem *item, Qt::Key key);
+// construct this before emulating a keyboard input so Gamepad knows where it came from
+struct ScopedEmulation {
+    ScopedEmulation();
+    ~ScopedEmulation();
+};
 
+// Deprecated, use KeyEmulator instead
+void sendButtonPressed(QQuickItem *item, Qt::Key key);
+// Deprecated, use KeyEmulator instead
+void sendButtonReleased(QQuickItem *item, Qt::Key key);
+// Deprecated, use KeyEmulator instead
 void sendMousePressed(QQuickItem *item);
+// Deprecated, use KeyEmulator instead
 void sendMouseReleased(QQuickItem *item);
 };
 
@@ -94,6 +103,7 @@ private:
     void setGamepadActive(bool active);
 
 protected:
+    // When normal keyboard events
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 public:
