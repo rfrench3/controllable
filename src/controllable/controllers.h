@@ -34,6 +34,7 @@ using std::map;
 // Emulate keyboard and mouse inputs
 namespace InputEmulator
 {
+bool isEmulating();
 
 void sendButtonPressed(QQuickItem *item, Qt::Key key);
 void sendButtonReleased(QQuickItem *item, Qt::Key key);
@@ -58,6 +59,7 @@ class Gamepad : public QObject
 
     Q_PROPERTY(int pollingRate READ getPollingRate CONSTANT)
     Q_PROPERTY(double deadzone READ getDeadzone CONSTANT)
+    Q_PROPERTY(bool gamepadActive READ isGamepadActive NOTIFY gamepadActiveChanged)
 
     Q_PROPERTY(double leftX READ getLeftX NOTIFY leftXChanged)
     Q_PROPERTY(double leftY READ getLeftY NOTIFY leftYChanged)
@@ -77,15 +79,31 @@ class Gamepad : public QObject
     QTimer *m_timer;
 
     // used for left stick DPad emulation
-    int16_t leftY_prev;
+    double leftY_prev = 0.0;
 
     // Allows the user to hold dpad/stick up or down to rapidly navigate up/down
     map<SDL_JoystickID, RepeatState> m_repeatStates;
     void processRepeats();
     void updateRepeatState(SDL_JoystickID id, uint8_t btn, bool pressed);
 
-    // axis value functions
+private:
+    bool m_gamepadActive = false;
+    QPointF m_lastMousePos;
+    static constexpr qreal MOUSE_MOVE_THRESHOLD = 12.0; // px to ignore tiny bumps
+
+    void setGamepadActive(bool active);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 public:
+    bool isGamepadActive() const
+    {
+        return m_gamepadActive;
+    }
+    Q_SIGNAL void gamepadActiveChanged();
+
+    // axis value functions
     double getLeftX() const
     {
         return getAxisValue(SDL_GAMEPAD_AXIS_LEFTX);
@@ -131,7 +149,7 @@ public:
     void setFocusedController(SDL_JoystickID which);
     void handleGamepadAdded(SDL_JoystickID which);
     void handleGamepadRemoved(SDL_JoystickID which);
-    void axisEmulateDpad(const int16_t &axisPrev, const int16_t &axisNow);
+    void axisEmulateDpad(double axisPrev, double axisNow);
 
     const double DEADZONE = 0.2;
 

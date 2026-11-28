@@ -44,7 +44,7 @@ build-rpm:
     if ! podman container exists {{ container }}; then
         podman create --name {{ container }} \
             -v "$PWD:/workspace:z" -w /workspace \
-            fedora:44 sleep infinity
+            fedora:45 sleep infinity
     fi
 
     podman start {{ container }}
