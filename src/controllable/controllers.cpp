@@ -27,9 +27,9 @@ Gamepad::Gamepad(QObject *parent)
     qGuiApp->installEventFilter(this);
 
     connect(m_timer, &QTimer::timeout, this, QOverload<>::of(&Gamepad::pollSDL));
-    m_timer->start(POLLING_RATE);
+    setPollController(qGuiApp->applicationState() == Qt::ApplicationActive);
 
-    connect(qGuiApp, &QGuiApplication::applicationStateChanged, [this](Qt::ApplicationState state) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         setPollController(state == Qt::ApplicationActive);
     });
 }
@@ -155,11 +155,6 @@ void Gamepad::pollSDL()
 
         case SDL_EVENT_GAMEPAD_REMOVED:
             handleGamepadRemoved(event.gdevice.which);
-            if (event.gdevice.which == m_focusedJoystick) {
-                setFocusedController(NO_CONTROLLER);
-                setGamepadActive(false);
-            }
-            m_repeatStates.erase(event.gdevice.which);
             break;
         }
     }
@@ -168,6 +163,8 @@ void Gamepad::pollSDL()
 // Updates gamepad labels when the focused controller changes
 void Gamepad::setFocusedController(SDL_JoystickID which)
 {
+    if (which == m_focusedJoystick)
+        return;
     Labels::instance()->changeLabels(which);
     m_focusedJoystick = which;
 }
@@ -224,9 +221,14 @@ void Gamepad::handleGamepadAdded(SDL_JoystickID which)
 
 void Gamepad::handleGamepadRemoved(SDL_JoystickID which)
 {
-    if (SDL_GetGamepadFromID(which)) {
+    if (auto *pad = SDL_GetGamepadFromID(which)) {
         qDebug() << "Device Removed ID:" << which;
-        SDL_CloseGamepad(SDL_GetGamepadFromID(which));
+        SDL_CloseGamepad(pad);
+    }
+    m_repeatStates.erase(which);
+    if (which == m_focusedJoystick) {
+        setFocusedController(NO_CONTROLLER);
+        setGamepadActive(false);
     }
 }
 
@@ -265,7 +267,7 @@ void Gamepad::axisEmulateDpad(double axisPrev, double axisNow)
 
 void Gamepad::processRepeats()
 {
-    if (!kcminputrc.KeyRepeat)
+    if (!kcminputrc().KeyRepeat)
         return;
 
     auto now = QDateTime::currentMSecsSinceEpoch();
@@ -279,12 +281,12 @@ void Gamepad::processRepeats()
         if (state.upHeld && now >= state.upNextFire) {
             Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_UP, true);
             Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_UP);
-            state.upNextFire = now + (1000 / kcminputrc.RepeatRate);
+            state.upNextFire = now + (1000 / kcminputrc().RepeatRate);
         }
         if (state.downHeld && now >= state.downNextFire) {
             Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
             Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-            state.downNextFire = now + (1000 / kcminputrc.RepeatRate);
+            state.downNextFire = now + (1000 / kcminputrc().RepeatRate);
         }
     }
 }
@@ -296,7 +298,7 @@ void Gamepad::updateRepeatState(SDL_JoystickID id, uint8_t btn, bool pressed)
 
     auto &state = m_repeatStates[id];
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const qint64 initialDelayMs = kcminputrc.RepeatDelay;
+    const qint64 initialDelayMs = kcminputrc().RepeatDelay;
 
     if (btn == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         if (pressed) {
