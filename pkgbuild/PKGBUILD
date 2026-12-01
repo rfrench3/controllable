@@ -28,6 +28,7 @@ pkgver() {
 
 build() {
     cmake -B build -S "$startdir/.." -G Ninja \
+        -DCMAKE_INSTALL_PREFIX=/usr \
         -DBUILD_EXAMPLE_APP=OFF \
         -DBUILD_TESTING=OFF \
         -Wno-dev

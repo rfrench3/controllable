@@ -30,7 +30,7 @@ test:
 install-pkgbuild:
     #!/usr/bin/env bash
     cd ./pkgbuild
-    makepkg -si
+    makepkg -Csif
 
 container := "controllable-rpm-build"
 
