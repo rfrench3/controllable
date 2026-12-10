@@ -62,13 +62,35 @@ struct RepeatState {
 // If a double is returned for an axis value, it ranges from -1 to 1.
 class Gamepad : public QObject
 {
-    Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
+    Q_OBJECT;
+    QML_ELEMENT;
+    QML_SINGLETON;
+    Q_DISABLE_COPY_MOVE(Gamepad);
+    Gamepad(QObject *parent = nullptr);
 
+public:
+    static Gamepad *instance()
+    {
+        static Gamepad *s_instance = new Gamepad();
+        return s_instance;
+    }
+
+    static Gamepad *create(QQmlEngine *qmlEngine, QJSEngine *jsEngine)
+    {
+        Q_UNUSED(jsEngine);
+        Gamepad *instancePtr = instance();
+        qmlEngine->setObjectOwnership(instancePtr, QQmlEngine::CppOwnership);
+        return instancePtr;
+    }
+
+private:
     Q_PROPERTY(int pollingRate READ getPollingRate CONSTANT)
     Q_PROPERTY(double deadzone READ getDeadzone CONSTANT)
+
+    // deprecated: use state === Controller instead
     Q_PROPERTY(bool gamepadActive READ isGamepadActive NOTIFY gamepadActiveChanged)
+
+    Q_PROPERTY(State state READ getState WRITE setState NOTIFY stateChanged)
 
     Q_PROPERTY(double leftX READ getLeftX NOTIFY leftXChanged)
     Q_PROPERTY(double leftY READ getLeftY NOTIFY leftYChanged)
@@ -95,23 +117,36 @@ class Gamepad : public QObject
     void processRepeats();
     void updateRepeatState(SDL_JoystickID id, uint8_t btn, bool pressed);
 
+public:
+    enum class State {
+        Inactive,
+        Controller,
+        Keyboard
+    };
+    Q_ENUM(State)
+
 private:
-    bool m_gamepadActive = false;
+    State m_state = State::Inactive;
+
     QPointF m_lastMousePos;
     static constexpr qreal MOUSE_MOVE_THRESHOLD = 12.0; // px to ignore tiny bumps
 
-    void setGamepadActive(bool active);
-
 protected:
-    // When normal keyboard events
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 public:
     bool isGamepadActive() const
     {
-        return m_gamepadActive;
+        return m_state == State::Controller;
     }
     Q_SIGNAL void gamepadActiveChanged();
+
+    State getState() const
+    {
+        return m_state;
+    }
+    Q_SIGNAL void stateChanged();
+    void setState(State next);
 
     // axis value functions
     double getLeftX() const
@@ -146,8 +181,6 @@ public:
     Q_SIGNAL void rightTriggerChanged();
 
 public:
-    Gamepad(QObject *parent = nullptr);
-
     ~Gamepad()
     {
         SDL_Quit();

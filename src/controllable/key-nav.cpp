@@ -3,6 +3,7 @@
 
 #include <QQmlEngine>
 
+#include "controllers.h"
 #include "enums.h"
 #include "key-nav.h"
 
@@ -43,6 +44,9 @@ bool KeyNavAttached::handleGamepadKeys(int key)
         if (!isSignalConnected(QMetaMethod::fromSignal(signal)))
             return false;
         Q_EMIT std::invoke(signal, this);
+
+        if (Gamepad::instance()->getState() != Gamepad::State::Controller)
+            Gamepad::instance()->setState(Gamepad::State::Keyboard);
         return true;
     };
 
@@ -80,6 +84,7 @@ bool KeyNavAttached::handleNavigation(int key)
     if (!engine)
         return false;
 
+    // Handle navigation in QML because it involves items which need private headers for C++, like ListView
     QObject *navEngine = engine->singletonInstance<QObject *>(u"io.github.rfrench3.controllable"_s, u"KeyNavigator"_s);
     if (!navEngine)
         return false;

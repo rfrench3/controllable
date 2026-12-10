@@ -37,6 +37,13 @@ Item {
         }
     }
 
+    // If KeyNavigator is activated and it isn't caused by a controller, enter Keyboard mode
+    function __setState(): void {
+        if (Gamepad.state === Gamepad.State.Controller)
+            return;
+        Gamepad.state = Gamepad.State.Keyboard
+    }
+
     function __nextItemInScope(item: Item, parentItem: Item, forward: bool): Item {
         if (!item)
             return null;
@@ -71,7 +78,8 @@ Item {
         return res;
     }
 
-    function navigate(direction: int, fromItem: Item, maxParent = null): bool {
+    function navigate(direction: int, fromItem: Item, maxParent = null): bool {        
+        __setState()
         if (fromItem === null)
             return false;
 
