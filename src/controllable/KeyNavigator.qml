@@ -63,6 +63,9 @@ Item {
         if (fromItem === null || event === null)
             return false;
 
+        if (event.modifiers & Qt.ControlModifier)
+            return false;
+
         const res = navigate(event.key, fromItem, maxParent);
         event.accepted = res;
         return res;
