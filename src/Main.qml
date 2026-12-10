@@ -18,7 +18,7 @@ ApplicationWindow {
         id: bar
         width: parent.width
 
-        Keys.onDownPressed: root.focusCurrentPage()
+        GP.KeyNav.onDown: root.focusCurrentPage()
 
         Repeater {
             model: root.children
@@ -63,30 +63,17 @@ ApplicationWindow {
         }
 
         focus: true
-        Keys.onPressed: event => {
-            if (event.key === GP.GamepadKeys.BACK)
-                Qt.exit(0);
 
-            if (event.key === GP.GamepadKeys.LEFT_BUMPER) {
-                bar.decrementCurrentIndex();
-                focusCurrentPage();
-                event.accepted = true;
-                return;
-            }
-
-            if (event.key === GP.GamepadKeys.RIGHT_BUMPER) {
-                bar.incrementCurrentIndex();
-                focusCurrentPage();
-                event.accepted = true;
-                return;
-            }
-
-            if (event.key === GP.GamepadKeys.DOWN) {
-                focusCurrentPage();
-                event.accepted = true;
-                return;
-            }
+        GP.KeyNav.onBack: Qt.exit(0)
+        GP.KeyNav.onLeftBumper: {
+            bar.decrementCurrentIndex();
+            focusCurrentPage();
         }
+        GP.KeyNav.onRightBumper: {
+            bar.incrementCurrentIndex();
+            focusCurrentPage();
+        }
+        GP.KeyNav.onDown: focusCurrentPage();
 
         FocusScope {
             id: discoverTab
@@ -133,6 +120,8 @@ ApplicationWindow {
                 target: view.ScrollBar.vertical
             }
 
+            GP.KeyNav.navigator: true
+
             Layout.fillHeight: true
 
             ScrollView {
@@ -141,15 +130,16 @@ ApplicationWindow {
                 ListView {
                     model: 20
 
-                    Keys.onPressed: event => GP.KeyNavigator.navigateEvent(event, Window.activeFocusItem, homeTab)
-
                     activeFocusOnTab: true
+
+                    
 
                     spacing: 16
 
                     delegate: Button {
                         required property int index
                         text: "Item " + index
+                        focusPolicy: Qt.NoFocus
                     }
                 }
             }
@@ -174,7 +164,7 @@ ApplicationWindow {
 
                 ColumnLayout {
 
-                    Keys.onPressed: event => GP.KeyNavigator.navigateEvent(event, Window.activeFocusItem, tabThree)
+                    GP.KeyNav.navigator: true
 
                     width: view3.availableWidth
 

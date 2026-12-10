@@ -107,6 +107,7 @@ Item {
         return true;
     }
 
+    // FIXME: make sure list view delegate is properly highlighted
     function navigateListView(direction: int, fromItem: Item): bool {
         // Walk up to find an enclosing ListView and its direct delegate child
         let delegateItem = fromItem as Item;

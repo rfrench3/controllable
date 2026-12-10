@@ -3,6 +3,8 @@
 
 // Register relevant SDL3 enums with Qt
 
+#pragma once
+
 #include <SDL3/SDL_gamepad.h>
 #include <qnamespace.h>
 #include <qobject.h>

@@ -21,6 +21,8 @@ target_sources(qt6-controllable
     labels.cpp
     enums.h
     key-emulator.h
+    key-nav.h
+    key-nav.cpp
 )
 
 ecm_target_qml_sources(qt6-controllable
