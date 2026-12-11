@@ -13,6 +13,32 @@
 #include <qguiapplication.h>
 #include <qnamespace.h>
 
+namespace
+{
+
+bool isCursorHidden = false;
+void hideCursor()
+{
+    if (isCursorHidden)
+        return;
+    isCursorHidden = true;
+    qGuiApp->setOverrideCursor(Qt::BlankCursor);
+    QEvent leaveEvent(QEvent::Leave);
+    for (QWindow *win : qGuiApp->topLevelWindows()) {
+        if (win->isVisible())
+            QCoreApplication::sendEvent(win, &leaveEvent);
+    }
+}
+void showCursor()
+{
+    if (!isCursorHidden)
+        return;
+    isCursorHidden = false;
+    qGuiApp->restoreOverrideCursor();
+}
+
+} // namespace
+
 Gamepad::Gamepad(QObject *parent)
     : QObject(parent)
     , m_timer(new QTimer(this))
@@ -42,17 +68,10 @@ void Gamepad::setState(State next)
         return;
     m_state = next;
 
-    // TODO: When the app first launches, it always starts with controller active, making the cursor vanish.
-    // Either change this or make the cursor not immediately vanish
-    bool prevHidden = prev != State::Inactive;
-    bool nextHidden = next != State::Inactive;
-    if (prevHidden != nextHidden) {
-        if (nextHidden) {
-            qGuiApp->setOverrideCursor(Qt::BlankCursor);
-        } else {
-            qGuiApp->restoreOverrideCursor();
-        }
-    }
+    if (next != State::Inactive)
+        hideCursor();
+    else
+        showCursor();
 
     if ((prev == State::Controller) != (next == State::Controller)) {
         if (next != State::Controller)
@@ -72,6 +91,14 @@ bool Gamepad::eventFilter(QObject *watched, QEvent *event)
     }
 
     switch (event->type()) {
+    case QEvent::HoverEnter:
+    case QEvent::HoverMove:
+    case QEvent::ToolTip:
+        // stop hover events when the cursor is invisible
+        if (isCursorHidden)
+            return true;
+        break;
+
     case QEvent::MouseButtonPress:
     case QEvent::Wheel:
         setState(State::Inactive);
