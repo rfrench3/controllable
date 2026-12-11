@@ -14,6 +14,13 @@ ApplicationWindow {
         fallbackTarget: root
     }
 
+    // If the focus item is ever the root window, make sure it returns to a place the root Keys.onPressed can see it
+    onActiveFocusItemChanged: {
+        if (!activeFocusItem || activeFocusItem.parent === null) {
+            Qt.callLater(root.focusCurrentPage);
+        }
+    }
+
     header: TabBar {
         id: bar
         width: parent.width
@@ -288,6 +295,214 @@ ApplicationWindow {
                     Button {
                         text: "button4"
                     }
+                }
+            }
+        }
+        FocusScope {
+            id: testTab
+            readonly property string title: "Navigation Test"
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            GP.ScrollHandler {
+                target: scrollView.ScrollBar.vertical
+            }
+
+            ScrollView {
+                id: scrollView
+                anchors.fill: parent
+                contentWidth: availableWidth
+
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical.policy: ScrollBar.AlwaysOn
+
+                ColumnLayout {
+                    id: rootColumn
+                    width: scrollView.availableWidth
+                    spacing: 20
+
+                    GP.KeyNav.navigator: true
+
+                    Label {
+                        text: "1. Root ColumnLayout (Up/Down only; Left/Right should no-op)"
+                        font.bold: true
+                    }
+                    Button { text: "Top Standalone 1" }
+                    Button { text: "Top Standalone 2 (Disabled)"; enabled: false }
+                    Button { text: "Top Standalone 3" }
+
+                    Label {
+                        text: "2. RowLayout inside ColumnLayout (Up/Down should skip sibling buttons)"
+                        font.bold: true
+                    }
+                    Frame {
+                        Layout.fillWidth: true
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 8
+                            Button { text: "Row A - 1" }
+                            Button { text: "Row A - 2" }
+                            Button { text: "Row A - 3 (Disabled)"; enabled: false }
+                            Button { text: "Row A - 4" }
+                        }
+                    }
+
+                    Label {
+                        text: "3. Multi-column Panels (ColumnLayouts inside RowLayout)"
+                        font.bold: true
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 16
+
+                        Frame {
+                            Layout.fillWidth: true
+                            ColumnLayout {
+                                anchors.fill: parent
+                                Label { text: "Panel Left" }
+                                Button { text: "L1"; Layout.fillWidth: true }
+                                Button { text: "L2"; Layout.fillWidth: true }
+                                Button { text: "L3"; Layout.fillWidth: true }
+                            }
+                        }
+
+                        Frame {
+                            Layout.fillWidth: true
+                            ColumnLayout {
+                                anchors.fill: parent
+                                Label { text: "Panel Middle" }
+                                Button { text: "M1"; Layout.fillWidth: true }
+                                CheckBox { text: "M2 Check" }
+                                Button { text: "M3"; Layout.fillWidth: true }
+                            }
+                        }
+
+                        Frame {
+                            Layout.fillWidth: true
+                            ColumnLayout {
+                                anchors.fill: parent
+                                Label { text: "Panel Right" }
+                                Button { text: "R1"; Layout.fillWidth: true }
+                                Switch { text: "R2 Switch" }
+                                Button { text: "R3"; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+
+                    Label {
+                        text: "4. GridLayout (4 cols, disabled cells, columnSpan)"
+                        font.bold: true
+                    }
+                    Frame {
+                        Layout.fillWidth: true
+                        GridLayout {
+                            anchors.fill: parent
+                            columns: 4
+                            rowSpacing: 8
+                            columnSpacing: 8
+
+                            Button { text: "G(0,0)"; Layout.fillWidth: true }
+                            Button { text: "G(0,1)"; Layout.fillWidth: true }
+                            Button { text: "G(0,2) Disabled"; enabled: false; Layout.fillWidth: true }
+                            Button { text: "G(0,3)"; Layout.fillWidth: true }
+
+                            Button { text: "G(1,0-1) Span 2"; Layout.columnSpan: 2; Layout.fillWidth: true }
+                            Button { text: "G(1,2)"; Layout.fillWidth: true }
+                            Button { text: "G(1,3)"; Layout.fillWidth: true }
+
+                            Repeater {
+                                model: 8
+                                delegate: Button {
+                                    required property int index
+                                    text: "G-Auto " + index
+                                    enabled: index !== 4
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        text: "5. Flow Layout (variable-width wrapping)"
+                        font.bold: true
+                    }
+                    Frame {
+                        Layout.fillWidth: true
+                        Flow {
+                            width: parent.width
+                            spacing: 8
+
+                            Repeater {
+                                model: [
+                                    "Short", "Medium Tag", "A Much Longer Wrapping Button",
+                                    "Tag 4", "Tag 5", "Another Long Item",
+                                    "Tiny", "Tag 8", "Tag 9", "Final Tag"
+                                ]
+                                delegate: Button {
+                                    required property string modelData
+                                    text: modelData
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        text: "6. QtQuick Positioners (Row containing Column + Grid)"
+                        font.bold: true
+                    }
+                    Frame {
+                        Layout.fillWidth: true
+                        Row {
+                            spacing: 24
+
+                            Column {
+                                spacing: 6
+                                Label { text: "Column" }
+                                Button { text: "Pos C1" }
+                                Button { text: "Pos C2" }
+                                Button { text: "Pos C3" }
+                            }
+
+                            Grid {
+                                columns: 3
+                                spacing: 6
+                                Repeater {
+                                    model: 9
+                                    delegate: Button {
+                                        required property int index
+                                        text: "Pos G" + index
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        text: "7. Horizontal ListView inside ColumnLayout"
+                        font.bold: true
+                    }
+                    ListView {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 48
+                        orientation: ListView.Horizontal
+                        spacing: 8
+                        clip: true
+                        keyNavigationEnabled: false
+
+                        model: 12
+                        delegate: Button {
+                            required property int index
+                            text: "H-Item " + index
+                        }
+                    }
+
+                    Label {
+                        text: "8. Bottom Controls"
+                        font.bold: true
+                    }
+                    Button { text: "Bottom Standalone 1" }
+                    Button { text: "Bottom Standalone 2" }
                 }
             }
         }

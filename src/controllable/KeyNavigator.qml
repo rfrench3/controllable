@@ -7,7 +7,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import io.github.rfrench3.controllable
 
-// Handles moving between elements within a focus scope using only the arrow keys.
+// Handles moving between elements within a given parent item using only the arrow keys. Prefer the attachable KeyNav type.
 Item {
     id: root
 
@@ -44,28 +44,6 @@ Item {
         Gamepad.state = Gamepad.State.Keyboard
     }
 
-    function __nextItemInScope(item: Item, parentItem: Item, forward: bool): Item {
-        if (!item)
-            return null;
-
-        const firstNext = item.nextItemInFocusChain(forward);
-        let next = firstNext;
-
-        for (let i = 0; i < 512; i++) {
-            if (!next || next === item)
-                break;
-            if (parentItem === null || QmlUtils.isDescendentOf(next, parentItem))
-                return next;
-
-            next = next.nextItemInFocusChain(forward);
-            if (next === firstNext)
-                break; // Wrapped around the entire focus chain
-        }
-
-        console.warn("Next item in focus scope not found, returning original item.");
-        return item;
-    }
-
     function navigateEvent(event: KeyEvent, fromItem: Item, maxParent = null): bool {
         if (fromItem === null || event === null)
             return false;
@@ -78,41 +56,110 @@ Item {
         return res;
     }
 
-    function navigate(direction: int, fromItem: Item, maxParent = null): bool {        
-        __setState()
+    function navigate(direction: int, fromItem: Item, maxParent = null): bool {
+        __setState();
         if (fromItem === null)
             return false;
 
         if (navigateListView(direction, fromItem))
             return true;
 
-        let forward = true;
-        let reason = Qt.TabFocusReason;
-
-        // TODO: handle UP/LEFT and DOWN/RIGHT differently depending on the
-        // parent container, e.g. ColumnLayout vs RowLayout vs GridLayout
-        switch (direction) {
-        case GamepadKeys.UP:
-        case GamepadKeys.LEFT:
-            forward = false;
-            reason = Qt.BacktabFocusReason;
-            break;
-        case GamepadKeys.DOWN:
-        case GamepadKeys.RIGHT:
-            forward = true;
-            reason = Qt.TabFocusReason;
-            break;
-        default:
+        const isHorizontal = direction === GamepadKeys.LEFT || direction === GamepadKeys.RIGHT;
+        const isVertical = direction === GamepadKeys.UP || direction === GamepadKeys.DOWN;
+        if (!isHorizontal && !isVertical)
             return false;
-        }
 
-        const targetItem = __nextItemInScope(fromItem, maxParent, forward);
+        const targetItem = __findSpatialTarget(fromItem, direction, maxParent);
         if (!targetItem)
             return false;
 
-        targetItem.forceActiveFocus(reason);
+        const forward = direction === GamepadKeys.DOWN || direction === GamepadKeys.RIGHT;
+        targetItem.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
         ensureVisible(targetItem);
         return true;
+    }
+    
+    function __isClippedByListView(item: Item, stopAt: Item): bool {
+        let p = item.parent;
+        while (p && p !== stopAt) {
+            if (p instanceof ListView && p.clip) {
+                const tl = item.mapToItem(p, 0, 0);
+                const br = item.mapToItem(p, item.width, item.height);
+                if (br.x <= 0 || tl.x >= p.width || br.y <= 0 || tl.y >= p.height)
+                    return true;
+            }
+            p = p.parent;
+        }
+        return false;
+    }
+
+    function __findSpatialTarget(fromItem: Item, direction: int, maxParent: Item): Item {
+        let coordSpace = maxParent;
+        if (!coordSpace) {
+            coordSpace = fromItem;
+            while (coordSpace.parent)
+                coordSpace = coordSpace.parent;
+        }
+
+        const fromTL = fromItem.mapToItem(coordSpace, 0, 0);
+        const fromBR = fromItem.mapToItem(coordSpace, fromItem.width, fromItem.height);
+        const aLeft = fromTL.x, aRight = fromBR.x;
+        const aTop = fromTL.y, aBottom = fromBR.y;
+        const aCenterX = (aLeft + aRight) / 2;
+        const aCenterY = (aTop + aBottom) / 2;
+
+        const eps = 1;
+        const isHorizontal = direction === GamepadKeys.LEFT || direction === GamepadKeys.RIGHT;
+
+        let best = null;
+        let bestScore = Infinity;
+
+        let next = fromItem.nextItemInFocusChain(true);
+        for (let i = 0; i < 2048 && next && next !== fromItem; i++) {
+            if (next.visible && next.enabled && next.width > 0 && next.height > 0
+                    && (maxParent === null || QmlUtils.isDescendentOf(next, maxParent))
+                    && !__isClippedByListView(next, coordSpace)) {
+
+                const tl = next.mapToItem(coordSpace, 0, 0);
+                const br = next.mapToItem(coordSpace, next.width, next.height);
+                const bLeft = tl.x, bRight = br.x;
+                const bTop = tl.y, bBottom = br.y;
+
+                let score = Infinity;
+
+                if (isHorizontal) {
+                    const overlapsY = bBottom > aTop + eps && bTop < aBottom - eps;
+                    const inDir = direction === GamepadKeys.RIGHT
+                        ? (bLeft >= aRight - eps)
+                        : (bRight <= aLeft + eps);
+
+                    if (overlapsY && inDir) {
+                        const primaryGap = Math.max(0, direction === GamepadKeys.RIGHT ? bLeft - aRight : aLeft - bRight);
+                        const centerDiffY = Math.abs((bTop + bBottom) / 2 - aCenterY);
+                        score = primaryGap + centerDiffY * 0.5;
+                    }
+                } else {
+                    const inDir = direction === GamepadKeys.DOWN
+                        ? (bTop >= aBottom - eps)
+                        : (bBottom <= aTop + eps);
+
+                    if (inDir) {
+                        const primaryGap = Math.max(0, direction === GamepadKeys.DOWN ? bTop - aBottom : aTop - bBottom);
+                        const perpGap = Math.max(0, Math.max(aLeft - bRight, bLeft - aRight));
+                        const centerDiffX = Math.abs((bLeft + bRight) / 2 - aCenterX);
+                        score = primaryGap + perpGap * 2 + centerDiffX * 0.01;
+                    }
+                }
+
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = next;
+                }
+            }
+            next = next.nextItemInFocusChain(true);
+        }
+
+        return best;
     }
 
     // FIXME: make sure list view delegate is properly highlighted

@@ -13,6 +13,19 @@
     <p>A QML module that provides support for controllers.</p>
   </description>
   <releases>
+      <release version="v0.4.0" date="2026-12-11" type="snapshot">
+          <description>
+              <p>There is a new KeyNav attached property that is easier to use than managing Keys.onPressed. 
+                  When navigating, items are now tracked by visual position and not their place in the focus chain. 
+                  The cursor is also hidden when controllable is actively being used.</p>
+          </description>
+      </release>
+      <release version="v0.3.0" date="2026-12-04" type="snapshot">
+          <description>
+              <p>Controllable now uses Keys.onPressed events to manage navigation and button presses. 
+                  This allows it to more directly tie into existing systems for navigating QtQuick applications.</p>
+          </description>
+      </release>
     <release version="v0.2.1" date="2026-11-01" type="snapshot">
         <description>
             <p>Update labels, add button enums</p>

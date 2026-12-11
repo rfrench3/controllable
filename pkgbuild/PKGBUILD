@@ -1,6 +1,6 @@
 # Maintainer: Robert French <frenchrobertm@outlook.com>
 pkgname=qt6-controllable
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="Qt6/QML module for controller support using SDL3"
 arch=('x86_64')
