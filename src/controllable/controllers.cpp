@@ -166,6 +166,7 @@ void Gamepad::setPollController(bool windowActive)
         polling_active = false;
         m_repeatStates.clear();
         leftY_prev = 0.0;
+        leftX_prev = 0.0;
     }
 }
 
@@ -225,14 +226,17 @@ void Gamepad::setFocusedController(SDL_JoystickID which)
 void Gamepad::axisValueChanged(SDL_GamepadAxis axis)
 {
     switch (axis) {
-    case SDL_GAMEPAD_AXIS_LEFTX:
-        // TODO: leftX should emulate dpad left/right
+    case SDL_GAMEPAD_AXIS_LEFTX: {
+        const double x = getLeftX();
+        axisEmulateDpad(leftX_prev, x, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+        leftX_prev = x;
         Q_EMIT leftXChanged();
         break;
+    }
 
     case SDL_GAMEPAD_AXIS_LEFTY: {
         const double y = getLeftY();
-        axisEmulateDpad(leftY_prev, y);
+        axisEmulateDpad(leftY_prev, y, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
         leftY_prev = y;
         Q_EMIT leftYChanged();
         break;
@@ -286,36 +290,37 @@ void Gamepad::handleGamepadRemoved(SDL_JoystickID which)
     }
 }
 
-void Gamepad::axisEmulateDpad(double axisPrev, double axisNow)
+void Gamepad::axisEmulateDpad(double axisPrev, double axisNow, SDL_GamepadButton negButton, SDL_GamepadButton posButton)
 {
-    // If the state relative to the controller deadzone has changed, emulate the appropriate Dpad input
+    // If the state relative to the controller deadzone (or 80%, whichever is higher) has changed, emulate the appropriate Dpad input
+    const double dpadDeadzone = DEADZONE > 0.8 ? DEADZONE : 0.8;
 
-    // x < -DEADZONE
-    if (axisNow < -DEADZONE && !(axisPrev < -DEADZONE)) {
-        Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_UP, true);
-        Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_UP);
+    // axis < -dpadDeadzone (left or up)
+    if (axisNow < -dpadDeadzone && !(axisPrev < -dpadDeadzone)) {
+        Q_EMIT buttonEvent(negButton, true);
+        Q_EMIT buttonPressed(negButton);
 
-        updateRepeatState(m_focusedJoystick, SDL_GAMEPAD_BUTTON_DPAD_UP, true);
+        updateRepeatState(m_focusedJoystick, negButton, true);
     }
-    if (!(axisNow < -DEADZONE) && axisPrev < -DEADZONE) {
-        Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_UP, false);
-        Q_EMIT buttonReleased(SDL_GAMEPAD_BUTTON_DPAD_UP);
+    if (!(axisNow < -dpadDeadzone) && axisPrev < -dpadDeadzone) {
+        Q_EMIT buttonEvent(negButton, false);
+        Q_EMIT buttonReleased(negButton);
 
-        updateRepeatState(m_focusedJoystick, SDL_GAMEPAD_BUTTON_DPAD_UP, false);
+        updateRepeatState(m_focusedJoystick, negButton, false);
     }
 
-    // x > DEADZONE
-    if (axisNow > DEADZONE && !(axisPrev > DEADZONE)) {
-        Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
-        Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    // axis > dpadDeadzone (right or down)
+    if (axisNow > dpadDeadzone && !(axisPrev > dpadDeadzone)) {
+        Q_EMIT buttonEvent(posButton, true);
+        Q_EMIT buttonPressed(posButton);
 
-        updateRepeatState(m_focusedJoystick, SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+        updateRepeatState(m_focusedJoystick, posButton, true);
     }
-    if (!(axisNow > DEADZONE) && axisPrev > DEADZONE) {
-        Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
-        Q_EMIT buttonReleased(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    if (!(axisNow > dpadDeadzone) && axisPrev > dpadDeadzone) {
+        Q_EMIT buttonEvent(posButton, false);
+        Q_EMIT buttonReleased(posButton);
 
-        updateRepeatState(m_focusedJoystick, SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
+        updateRepeatState(m_focusedJoystick, posButton, false);
     }
 }
 
@@ -324,52 +329,72 @@ void Gamepad::processRepeats()
     if (!kcminputrc().KeyRepeat)
         return;
 
-    auto now = QDateTime::currentMSecsSinceEpoch();
+    const auto now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 interval = 1000 / kcminputrc().RepeatRate;
 
     for (auto &pair : m_repeatStates) {
         auto &state = pair.second;
 
-        if (!(state.upHeld ^ state.downHeld))
-            continue;
-
-        if (state.upHeld && now >= state.upNextFire) {
-            Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_UP, true);
-            Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_UP);
-            state.upNextFire = now + (1000 / kcminputrc().RepeatRate);
+        if (state.upHeld ^ state.downHeld) {
+            if (state.upHeld && now >= state.upNextFire) {
+                Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_UP, true);
+                Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_UP);
+                state.upNextFire = now + interval;
+            }
+            if (state.downHeld && now >= state.downNextFire) {
+                Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+                Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+                state.downNextFire = now + interval;
+            }
         }
-        if (state.downHeld && now >= state.downNextFire) {
-            Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
-            Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-            state.downNextFire = now + (1000 / kcminputrc().RepeatRate);
+
+        if (state.leftHeld ^ state.rightHeld) {
+            if (state.leftHeld && now >= state.leftNextFire) {
+                Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_LEFT, true);
+                Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+                state.leftNextFire = now + interval;
+            }
+            if (state.rightHeld && now >= state.rightNextFire) {
+                Q_EMIT buttonEvent(SDL_GAMEPAD_BUTTON_DPAD_RIGHT, true);
+                Q_EMIT buttonPressed(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+                state.rightNextFire = now + interval;
+            }
         }
     }
 }
 
 void Gamepad::updateRepeatState(SDL_JoystickID id, uint8_t btn, bool pressed)
 {
-    if (btn != SDL_GAMEPAD_BUTTON_DPAD_UP && btn != SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    if (btn != SDL_GAMEPAD_BUTTON_DPAD_UP //
+        && btn != SDL_GAMEPAD_BUTTON_DPAD_DOWN //
+        && btn != SDL_GAMEPAD_BUTTON_DPAD_LEFT //
+        && btn != SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
         return;
 
     auto &state = m_repeatStates[id];
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     const qint64 initialDelayMs = kcminputrc().RepeatDelay;
 
-    if (btn == SDL_GAMEPAD_BUTTON_DPAD_UP) {
-        if (pressed) {
-            state.upHeld = true;
-            state.upNextFire = now + initialDelayMs;
-        } else {
-            state.upHeld = false;
-            state.upNextFire = 0;
-        }
-    } else { // DPAD_DOWN
-        if (pressed) {
-            state.downHeld = true;
-            state.downNextFire = now + initialDelayMs;
-        } else {
-            state.downHeld = false;
-            state.downNextFire = 0;
-        }
+    auto setDir = [&](bool &held, qint64 &nextFire) {
+        held = pressed;
+        nextFire = pressed ? now + initialDelayMs : 0;
+    };
+
+    switch (btn) {
+    case SDL_GAMEPAD_BUTTON_DPAD_UP:
+        setDir(state.upHeld, state.upNextFire);
+        break;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+        setDir(state.downHeld, state.downNextFire);
+        break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+        setDir(state.leftHeld, state.leftNextFire);
+        break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+        setDir(state.rightHeld, state.rightNextFire);
+        break;
+    default:
+        break;
     }
 }
 

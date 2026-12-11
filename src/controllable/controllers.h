@@ -55,8 +55,12 @@ void sendMouseReleased(QQuickItem *item);
 struct RepeatState {
     bool upHeld = false;
     bool downHeld = false;
+    bool leftHeld = false;
+    bool rightHeld = false;
     qint64 upNextFire = 0;
     qint64 downNextFire = 0;
+    qint64 leftNextFire = 0;
+    qint64 rightNextFire = 0;
 };
 
 // If a double is returned for an axis value, it ranges from -1 to 1.
@@ -111,6 +115,7 @@ private:
 
     // used for left stick DPad emulation
     double leftY_prev = 0.0;
+    double leftX_prev = 0.0;
 
     // Allows the user to hold dpad/stick up or down to rapidly navigate up/down
     map<SDL_JoystickID, RepeatState> m_repeatStates;
@@ -192,7 +197,7 @@ public:
     void setFocusedController(SDL_JoystickID which);
     void handleGamepadAdded(SDL_JoystickID which);
     void handleGamepadRemoved(SDL_JoystickID which);
-    void axisEmulateDpad(double axisPrev, double axisNow);
+    void axisEmulateDpad(double axisPrev, double axisNow, SDL_GamepadButton negButton, SDL_GamepadButton posButton);
 
     const double DEADZONE = 0.2;
 
