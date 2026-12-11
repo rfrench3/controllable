@@ -30,6 +30,12 @@ class Labels : public QObject
     Q_PROPERTY(QString east MEMBER east NOTIFY labelsChanged)
     Q_PROPERTY(QString west MEMBER west NOTIFY labelsChanged)
     Q_PROPERTY(QString north MEMBER north NOTIFY labelsChanged)
+
+    Q_PROPERTY(QString primary MEMBER south NOTIFY labelsChanged)
+    Q_PROPERTY(QString back MEMBER east NOTIFY labelsChanged)
+    Q_PROPERTY(QString secondary MEMBER west NOTIFY labelsChanged)
+    Q_PROPERTY(QString tertiary MEMBER north NOTIFY labelsChanged)
+
     Q_PROPERTY(QString spacer MEMBER spacer NOTIFY labelsChanged)
     Q_PROPERTY(QString spacer_large MEMBER spacer_large NOTIFY labelsChanged)
 

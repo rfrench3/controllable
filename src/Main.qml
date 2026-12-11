@@ -116,7 +116,7 @@ ApplicationWindow {
                 Text {
                     anchors.fill: parent
                     text: "Keyboard/Gamepad Controls:\n%1, esc: exit app\n%2, [: move 1 tab left\n%3, ]: move 1 tab right\ndpad, arrow keys: navigate up, down, left, right\n%4, spacebar: activate selected item\n%5, x: secondary action\n%6, c: tertiary action\nRight stick, mouse/trackpad/etc: scroll active area" //
-                    .arg(GP.Labels.east).arg("(LB)").arg("(RB)").arg(GP.Labels.south).arg(GP.Labels.west).arg(GP.Labels.north)
+                    .arg(GP.Labels.back).arg("(LB)").arg("(RB)").arg(GP.Labels.primary).arg(GP.Labels.secondary).arg(GP.Labels.tertiary)
                 }
             }
         }

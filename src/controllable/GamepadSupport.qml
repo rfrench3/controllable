@@ -12,44 +12,11 @@ Item {
     property Item fallbackTarget: Window.activeFocusItem
 
     function __onButtonEvent(button: int, pressed: bool): void {
-        let key = 0;
+        const key = GamepadKeys.fromSdl(button);
 
-        switch (button) {
-        case SDL.NORTH:
-            key = GamepadKeys.TERTIARY;
-            break;
-        case SDL.SOUTH:
-            key = GamepadKeys.PRIMARY;
-            break;
-        case SDL.EAST:
-            key = GamepadKeys.BACK;
-            break;
-        case SDL.WEST:
-            key = GamepadKeys.SECONDARY;
-            break;
-        case SDL.DPAD_UP:
-            key = Qt.Key_Up;
-            break;
-        case SDL.DPAD_DOWN:
-            key = Qt.Key_Down;
-            break;
-        case SDL.DPAD_LEFT:
-            key = Qt.Key_Left;
-            break;
-        case SDL.DPAD_RIGHT:
-            key = Qt.Key_Right;
-            break;
-        case SDL.LEFT_SHOULDER:
-            key = GamepadKeys.LEFT_BUMPER;
-            break;
-        case SDL.RIGHT_SHOULDER:
-            key = GamepadKeys.RIGHT_BUMPER;
-            break;
-        }
-
-        if (!key)
+        if (key === GamepadKeys.NONE) 
             return;
-
+        
         const target = Window.activeFocusItem ? Window.activeFocusItem : fallbackTarget;
 
         if (pressed)

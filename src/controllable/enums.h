@@ -60,6 +60,7 @@ class GAMEPAD_KEYS : public QObject
 
 public:
     enum class BUTTON {
+        NONE = Qt::Key_unknown,
         PRIMARY = Qt::Key_Space,
         SECONDARY = Qt::Key_X,
         TERTIARY = Qt::Key_C,
@@ -72,4 +73,63 @@ public:
         RIGHT = Qt::Key_Right
     };
     Q_ENUM(BUTTON)
+
+    // TODO: support remapping actions (may come from Plasma Bigscreen)
+    Q_INVOKABLE static BUTTON fromSdl(SDL_GAMEPAD::BUTTON sdl_button)
+    {
+        switch (sdl_button) {
+        case SDL_GAMEPAD::BUTTON::NORTH:
+            return BUTTON::TERTIARY;
+        case SDL_GAMEPAD::BUTTON::SOUTH:
+            return BUTTON::PRIMARY;
+        case SDL_GAMEPAD::BUTTON::EAST:
+            return BUTTON::BACK;
+        case SDL_GAMEPAD::BUTTON::WEST:
+            return BUTTON::SECONDARY;
+        case SDL_GAMEPAD::BUTTON::DPAD_UP:
+            return BUTTON::UP;
+        case SDL_GAMEPAD::BUTTON::DPAD_DOWN:
+            return BUTTON::DOWN;
+        case SDL_GAMEPAD::BUTTON::DPAD_LEFT:
+            return BUTTON::LEFT;
+        case SDL_GAMEPAD::BUTTON::DPAD_RIGHT:
+            return BUTTON::RIGHT;
+        case SDL_GAMEPAD::BUTTON::LEFT_SHOULDER:
+            return BUTTON::LEFT_BUMPER;
+        case SDL_GAMEPAD::BUTTON::RIGHT_SHOULDER:
+            return BUTTON::RIGHT_BUMPER;
+        default:
+            return BUTTON::NONE;
+        }
+    }
+
+    // TODO: support remapping actions (may come from Plasma Bigscreen)
+    Q_INVOKABLE static SDL_GAMEPAD::BUTTON toSdl(BUTTON button)
+    {
+        switch (button) {
+        case BUTTON::TERTIARY:
+            return SDL_GAMEPAD::BUTTON::NORTH;
+        case BUTTON::PRIMARY:
+            return SDL_GAMEPAD::BUTTON::SOUTH;
+        case BUTTON::BACK:
+            return SDL_GAMEPAD::BUTTON::EAST;
+        case BUTTON::SECONDARY:
+            return SDL_GAMEPAD::BUTTON::WEST;
+        case BUTTON::UP:
+            return SDL_GAMEPAD::BUTTON::DPAD_UP;
+        case BUTTON::DOWN:
+            return SDL_GAMEPAD::BUTTON::DPAD_DOWN;
+        case BUTTON::LEFT:
+            return SDL_GAMEPAD::BUTTON::DPAD_LEFT;
+        case BUTTON::RIGHT:
+            return SDL_GAMEPAD::BUTTON::DPAD_RIGHT;
+        case BUTTON::LEFT_BUMPER:
+            return SDL_GAMEPAD::BUTTON::LEFT_SHOULDER;
+        case BUTTON::RIGHT_BUMPER:
+            return SDL_GAMEPAD::BUTTON::RIGHT_SHOULDER;
+        case BUTTON::NONE:
+        default:
+            return SDL_GAMEPAD::BUTTON::INVALID;
+        }
+    }
 };
