@@ -328,6 +328,30 @@ ApplicationWindow {
                         text: "1. Root ColumnLayout (Up/Down only; Left/Right should no-op)"
                         font.bold: true
                     }
+                    Label {
+                        id: shortcutLabel
+                        text: "Activate with " + GP.Labels.secondary + (toggle ? " (Active)" : " (Inactive)")
+
+                        property bool toggle: false
+
+                        Shortcut {
+                            enabled: testTab.StackLayout.isCurrentItem
+                            sequences: [GP.GamepadKeys.toString(GP.GamepadKeys.SECONDARY)]
+                            onActivated: shortcutLabel.toggle = !shortcutLabel.toggle
+                        }
+                    }
+                    Label {
+                        id: shortcutLabel2
+                        text: "Activate with " + GP.Labels.tertiary + (toggle ? " (Active)" : " (Inactive)")
+
+                        property bool toggle: false
+
+                        Shortcut {
+                            enabled: testTab.StackLayout.isCurrentItem
+                            sequences: [GP.GamepadKeys.toString(GP.GamepadKeys.TERTIARY)]
+                            onActivated: shortcutLabel2.toggle = !shortcutLabel2.toggle
+                        }
+                    }
                     Button { text: "Top Standalone 1" }
                     Button { text: "Top Standalone 2 (Disabled)"; enabled: false }
                     Button { text: "Top Standalone 3" }

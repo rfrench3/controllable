@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <QKeySequence>
 #include <SDL3/SDL_gamepad.h>
 #include <qnamespace.h>
 #include <qobject.h>
@@ -131,5 +132,14 @@ public:
         default:
             return SDL_GAMEPAD::BUTTON::INVALID;
         }
+    }
+
+    // for use with Shortcut sequences
+    Q_INVOKABLE static QString toString(BUTTON button)
+    {
+        if (button == BUTTON::NONE)
+            return {};
+
+        return QKeySequence(static_cast<Qt::Key>(button)).toString(QKeySequence::PortableText);
     }
 };
