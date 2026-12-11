@@ -4,6 +4,7 @@
 #include "controllers.h"
 #include "labels.h"
 #include <QCoreApplication>
+#include <QCursor>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QQuickWindow>
@@ -40,6 +41,18 @@ void Gamepad::setState(State next)
     if (m_state == next)
         return;
     m_state = next;
+
+    // TODO: When the app first launches, it always starts with controller active, making the cursor vanish.
+    // Either change this or make the cursor not immediately vanish
+    bool prevHidden = prev != State::Inactive;
+    bool nextHidden = next != State::Inactive;
+    if (prevHidden != nextHidden) {
+        if (nextHidden) {
+            qGuiApp->setOverrideCursor(Qt::BlankCursor);
+        } else {
+            qGuiApp->restoreOverrideCursor();
+        }
+    }
 
     if ((prev == State::Controller) != (next == State::Controller)) {
         if (next != State::Controller)
@@ -227,12 +240,6 @@ void Gamepad::handleGamepadAdded(SDL_JoystickID which)
 
     if (newGamepad) {
         qDebug() << "Gamepad Opened Name:" << SDL_GetGamepadName(newGamepad);
-
-        // Connecting new controllers sets them as focused to indicate the presence
-        // of controller support (especially on handhelds), which may not be immediately obvious otherwise.
-        // TODO: make this configurable
-        setFocusedController(which);
-        setState(State::Controller);
     } else {
         qWarning() << "Could not open gamepad!" << SDL_GetError();
     }
