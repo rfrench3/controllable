@@ -25,7 +25,8 @@ jobs:
 
             - name: Generate documentation
               run: |
-                  qdoc doc/config/controllable.qdocconf
+                mkdir -p "$PWD/build/docs/html"
+                qdoc --outputdir "$PWD/build/docs/html" doc/config/controllable.qdocconf
 
             - name: Upload Pages artifact
               uses: actions/upload-pages-artifact@v3
