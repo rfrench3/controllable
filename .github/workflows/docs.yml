@@ -24,7 +24,7 @@ jobs:
 
             - name: Generate documentation
               run: |
-                  /usr/lib/qt6/bin/qdoc doc/config/myproject.qdocconf
+                  /usr/lib/qt6/bin/qdoc doc/config/controllable.qdocconf
 
             - name: Upload Pages artifact
               uses: actions/upload-pages-artifact@v3
