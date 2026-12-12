@@ -5,17 +5,100 @@ import QtQuick
 import QtQuick.Controls
 import io.github.rfrench3.controllable
 
+/*!
+\qmltype ScrollHandler
+\inqmlmodule Controllable
+\brief Enables gamepad right-stick scrolling for a Flickable or ScrollBar.
+
+ScrollHandler polls the primary controller and scrolls the given \l target.
+When the stick is held for long enough, the speed will ramp up based on the
+size of the area being scrolled.
+
+Example usage:
+\qml
+
+import QtQuick
+import QtQuick.Controls
+import org.kde.kirigami as Kirigami
+
+Kirigami.ApplicationWindow {
+id: root
+
+function findClosestScrollBar(startItem: Item): ScrollBar {
+let item = startItem;
+while (item) {
+if (item instanceof Flickable || item instanceof ScrollView) {
+const sb = item.ScrollBar.vertical;
+if (sb && sb.size < 1.0)
+return sb as ScrollBar;
+}
+item = item.parent;
+}
+return null;
+}
+
+// Mostly-global handler to interact with scrollbars throughout the application
+GP.ScrollHandler {
+target: root.findClosestScrollBar(root.activeFocusItem) ?? (!drawer.activeFocus ? root.pageStack.currentItem?.flickable?.ScrollBar.vertical : null) ?? null
+active: target !== null
+}
+
+globalDrawer: Kirigami.GlobalDrawer {
+id: drawer
+
+// ...
+}
+
+// ...
+}
+\endqml
+*/
 Item {
     id: root
 
-    // Move a fixed fraction of the content length per tick instead of a
-    // fixed pixel distance, so scroll speed scales with content size
+    /*!
+        \qmlproperty bool ScrollHandler::usePercentageBased
+        \default false
+
+        Whether scroll steps are proportional to the total content length rather
+        than a fixed pixel distance.
+
+        When \c false, scrolling moves by a base step of \c{16 * sensitivity}
+        pixels per polling tick. When \c true, scrolling moves by a fraction of
+        the content length (\c{sensitivity / 64}), keeping traversal time
+        consistent regardless of content size.
+    */
     property bool usePercentageBased: false
 
-    // Must be either Flickable or ScrollBar
+    /*!
+        \qmlproperty Item ScrollHandler::target
+        \required
+
+        The scrollable item controlled by this handler.
+
+        Must be an instance of \c Flickable (including subclasses such as
+        \c ListView and \c GridView) or \c ScrollBar. For a \c ScrollBar, only
+        the axis matching its orientation is scrolled.
+    */
     required property Item target
 
+    /*!
+        \qmlproperty bool ScrollHandler::active
+        \default visible
+
+        Whether the handler responds to right-stick input.
+
+        Defaults to visible so hidden views do not capture stick
+        scrolling in the background.
+    */
     property bool active: visible
+
+    /*!
+        \qmlproperty real ScrollHandler::sensitivity
+        \default 1
+
+        Multiplier applied to the scroll speed.
+    */
     property real sensitivity: 1
 
     Timer {

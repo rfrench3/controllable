@@ -6,16 +6,14 @@ import QtQuick.Controls
 
 import io.github.rfrench3.controllable
 
-/**
- * @brief PageNavigation - Adds very basic controller support to a page.
- *
- * This support is applied by emulating tab navigation.
- * - Dpad/LStick up: shift+tab
- * - Dpad/Lstick down: tab
- * - Xbox A (or equivalent): select highlighted element
- *
- * @note This is disabled when the global drawer is opened
- */
+/*!
+\qmltype PageNavigation
+\inqmlmodule Controllable
+\brief Adds very basic controller support to a page.
+
+\deprecated [0.3.0] Use \l KeyNav instead.
+
+*/
 Item {
     id: root
 

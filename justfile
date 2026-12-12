@@ -12,6 +12,16 @@ build-exampleapp:
     cmake --build build
 
 # devcontainer
+build-docs:
+    qdoc6 doc/config/controllable.qdocconf \
+      -outputdir build/docs/html \
+      -indexdir /usr/share/doc/qt6
+
+# host
+run-docs:
+    python3 -m http.server 8000 --directory build/docs/html
+    
+# devcontainer
 run:
     #!/usr/bin/env bash
     source ./build/prefix.sh

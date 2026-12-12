@@ -470,3 +470,201 @@ void sendMouseReleased(QQuickItem *item)
     QCoreApplication::sendEvent(item, &event);
 }
 }
+
+/*!
+    \qmlsingletontype Gamepad
+    \nativetype Gamepad
+    \inqmlmodule io.github.rfrench3.controllable
+    \brief Keeps track of gamepads through SDL3 and tracks active input mode.
+
+    You will likely only need to interact with this component directly when checking \l Gamepad.state.
+
+    \c Gamepad manages SDL3 gamepad connections and polls active controllers while the
+    application window is focused. It automatically switches \l state between
+    \c Gamepad.Controller, \c Gamepad.Keyboard, and \c Gamepad.Inactive, hiding the mouse
+    cursor and suppressing hover events whenever \l state is not \c Gamepad.Inactive.
+
+    Left thumbstick deflections emulate directional pad presses, and held directional
+    inputs repeat according to the system key-repeat settings.
+
+    \qml
+    import io.github.rfrench3.controllable as GP
+
+    Kirigami.ApplicationWindow {
+        id: root
+
+        readonly property var focusReason: (GP.Gamepad.state === GP.Gamepad.Inactive) ? Qt.OtherFocusReason : Qt.TabFocusReason
+
+        function focusCurrentPage(): void {
+            if (drawer.modal)
+                drawer.drawerOpen = false;
+
+            const page = root.pageStack.currentItem;
+            page.forceActiveFocus(root.focusReason);
+
+            // Step off the page/ScrollView wrapper onto the first focusable child
+            const firstControl = root.activeFocusItem?.nextItemInFocusChain(true);
+            if (firstControl && QmlUtils.isDescendentOf(firstControl, page)) {
+                firstControl.forceActiveFocus(root.focusReason);
+            }
+        }
+
+        globalDrawer: Kirigami.globalDrawer {
+            id: drawer
+            //...
+        }
+
+        //...
+    }
+    \endqml
+
+    \sa GamepadSupport, GamepadKeys, Labels
+*/
+
+/*!
+    \qmlenum Gamepad::State
+
+    Describes the currently active input mode.
+
+    \value Inactive Pointer / normal desktop mode; the mouse cursor is visible.
+    \value Controller A physical gamepad is actively driving input; the cursor is hidden.
+    \value Keyboard Keyboard-driven navigation is active; the cursor is hidden.
+*/
+
+/*!
+    \qmlproperty int Gamepad::pollingRate
+    \readonly
+
+    The interval in milliseconds between SDL3 polling ticks (approximately 16 ms / 60 Hz).
+*/
+
+/*!
+    \qmlproperty real Gamepad::deadzone
+    \readonly
+
+    The normalized axis threshold below which stick and trigger readings are reported as \c 0.
+    Defaults to \c 0.2.
+*/
+
+/*!
+    \qmlproperty bool Gamepad::gamepadActive
+    \readonly
+    \deprecated
+
+    \c true when \l state is \c Gamepad.Controller. Use \c{Gamepad.state === Gamepad.Controller}
+    instead.
+*/
+
+/*!
+    \qmlproperty enumeration Gamepad::state
+
+    The current input mode. See \l{Gamepad::State} for possible values.
+
+    Transitions to \c Gamepad.Controller on physical gamepad input, and back to
+    \c Gamepad.Inactive on pointer movement (beyond a 12 px threshold), mouse clicks,
+    wheel events, or non-emulated key presses.
+*/
+
+/*!
+    \qmlproperty real Gamepad::leftX
+    \readonly
+
+    Horizontal position of the focused gamepad's left thumbstick, normalized to \c{[-1, 1]}
+    with \l deadzone applied. Returns \c 0 when polling is paused or no gamepad is focused.
+*/
+
+/*!
+    \qmlproperty real Gamepad::leftY
+    \readonly
+
+    Vertical position of the focused gamepad's left thumbstick, normalized to \c{[-1, 1]}
+    with \l deadzone applied. Returns \c 0 when polling is paused or no gamepad is focused.
+*/
+
+/*!
+    \qmlproperty real Gamepad::rightX
+    \readonly
+
+    Horizontal position of the focused gamepad's right thumbstick, normalized to \c{[-1, 1]}
+    with \l deadzone applied. Returns \c 0 when polling is paused or no gamepad is focused.
+*/
+
+/*!
+    \qmlproperty real Gamepad::rightY
+    \readonly
+
+    Vertical position of the focused gamepad's right thumbstick, normalized to \c{[-1, 1]}
+    with \l deadzone applied. Returns \c 0 when polling is paused or no gamepad is focused.
+*/
+
+/*!
+    \qmlproperty real Gamepad::leftTrigger
+    \readonly
+
+    Position of the focused gamepad's left trigger, normalized to \c{[0, 1]}
+    with \l deadzone applied. Returns \c 0 when polling is paused or no gamepad is focused.
+*/
+
+/*!
+    \qmlproperty real Gamepad::rightTrigger
+    \readonly
+
+    Position of the focused gamepad's right trigger, normalized to \c{[0, 1]}
+    with \l deadzone applied. Returns \c 0 when polling is paused or no gamepad is focused.
+*/
+
+/*!
+    \qmlsignal Gamepad::buttonEvent(int button, bool pressed)
+
+    Emitted when a gamepad \a button is pressed (\a pressed is \c true) or released
+    (\a pressed is \c false), including emulated D-pad events from the left thumbstick
+    and key-repeat events.
+
+    \a button corresponds to an \l{SDL::BUTTON} value.
+*/
+
+/*!
+    \qmlsignal Gamepad::buttonPressed(int button)
+
+    Emitted when a gamepad \a button is pressed, including emulated D-pad presses from
+    the left thumbstick and repeated directional presses.
+
+    \a button corresponds to an \l{SDL::BUTTON} value.
+*/
+
+/*!
+    \qmlsignal Gamepad::buttonReleased(int button)
+
+    Emitted when a gamepad \a button is released, including emulated D-pad releases from
+    the left thumbstick.
+
+    \a button corresponds to an \l{SDL::BUTTON} value.
+*/
+
+/*!
+    \qmlmethod void Gamepad::sendButtonPressed(Item item, int key)
+    \deprecated
+
+    Sends a synthetic key-press event for \a key to \a item. Use \c KeyEmulator instead.
+*/
+
+/*!
+    \qmlmethod void Gamepad::sendButtonReleased(Item item, int key)
+    \deprecated
+
+    Sends a synthetic key-release event for \a key to \a item. Use \c KeyEmulator instead.
+*/
+
+/*!
+    \qmlmethod void Gamepad::sendMousePressed(Item item)
+    \deprecated
+
+    Sends a synthetic left mouse button press event to \a item. Use \c KeyEmulator instead.
+*/
+
+/*!
+    \qmlmethod void Gamepad::sendMouseReleased(Item item)
+    \deprecated
+
+    Sends a synthetic left mouse button release event to \a item. Use \c KeyEmulator instead.
+*/

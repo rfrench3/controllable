@@ -1,0 +1,46 @@
+/*!
+    \page index.html
+    \title Controllable Documentation
+
+    Welcome to the Controllable API reference. This project was created to add gamepad support 
+    to \l {https://github.com/rfrench3/bazzite-updater} {Bazzite Updater}, for further reference in implementing it.
+
+    \section1 Getting Started
+    Your root application window will need to use \l GamepadSupport. There is another fully functioning example \l {https://github.com/rfrench3/controllable} {here}.
+
+    \qml
+    ApplicationWindow {
+
+        GP.GamepadSupport {}
+    
+        onActiveFocusItemChanged: {
+            if (!activeFocusItem || activeFocusItem.parent === null) {
+                Qt.callLater(focusCurrentPage);
+            }
+        }
+
+        contentItem.GP.KeyNav.onBack: Qt.exit(0)
+    }
+    \endqml
+    
+    The primary components are \l{GamepadSupport}, \l{KeyNav}, and \l{ScrollHandler}.
+
+    \section1 All Components
+    \list
+    \li\l{KeyNav}
+    \li\l{ScrollHandler}
+    \li\l{GamepadSupport}
+    \li\l{GamepadKeys}
+    \li\l{Labels}
+    \li\l{SDL}
+    \li\l{Gamepad}
+    \li\l{QmlUtils}
+    \li\l{PageNavigation} (deprecated in 0.3.0)
+    \endlist
+*/
+
+/*!
+    \qmlmodule io.github.rfrench3.controllable 0.4
+    \title Controllable QML Types
+    \brief QML types for SDL3 gamepad input and focus navigation.
+*/

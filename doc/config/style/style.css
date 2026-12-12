@@ -1,0 +1,73 @@
+/* Colors are copied from breeze light and breeze dark */
+
+:root {
+    background-color: #eff0f1;
+}
+
+pre {
+    background-color: #151b21;
+    color: #cfcfc2;
+    padding: 1.5rem 1.25rem;
+    line-height: 1.2;
+    
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: "Fira Code", monospace;
+}
+
+pre .comment      { color: #8b949e; font-style: normal; }
+pre .keyword      { color: #ff7b72; font-weight: normal; }
+pre .operator     { color: #ff7b72; }
+pre .type         { color: #ffa657; }
+pre .number       { color: #79c0ff; }
+pre .name         { color: #cfcfc2; }
+pre .string,
+pre .char         { color: #a5d6ff; }
+pre .preprocessor { color: #ff7b72; }
+
+body {
+    background-color: #ffffff;
+    color: #1f1c1b;
+    font-family: "Noto Sans", system-ui;
+    max-width: 55rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem;
+    line-height: 1.5;
+}
+
+.breadcrumb {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0 0 0.75rem 0;
+    margin: 0 0 1.5rem 0;
+    border-bottom: 1px solid #d0d7de;
+    font-size: 0.9rem;
+}
+
+.breadcrumb li:not(:last-child)::after {
+    content: "/";
+    margin-left: 0.5rem;
+    opacity: 0.5;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        background-color: #202326;
+    }
+
+    body {
+        background-color: #232629;
+        color: #cfcfc2;
+    }
+
+    a {
+        color: #6ea8fe;
+    }
+
+    a:visited {
+        color: #b589ff;
+    }
+}

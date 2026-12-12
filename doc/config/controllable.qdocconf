@@ -1,0 +1,19 @@
+project                 = Controllable
+description             = Controllable Reference Documentation
+version                 = 0.4.0
+
+# Where QDoc looks for code, prose, and headers
+sourcedirs              = ../../src ../src
+headerdirs              = ../../src
+
+sources.fileextensions  = "*.cpp *.qdoc *.qml"
+headers.fileextensions  = "*.h"
+
+navigation.homepage     = index.html
+navigation.hometitle    = "Controllable"
+
+outputdir               = ../../build/docs/html
+outputformats           = HTML
+
+HTML.stylesheets        = style/style.css
+HTML.headerstyles       = "<link rel=\"stylesheet\" type=\"text/css\" href=\"style/style.css\" />\n"
