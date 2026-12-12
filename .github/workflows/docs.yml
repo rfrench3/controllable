@@ -17,14 +17,15 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            - name: Install Qt 6 QDoc
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y qt6-tools-dev-tools qt6-base-dev
+            - name: Install Qt 6.11+
+              uses: jurplel/install-qt-action@v4
+              with:
+                version: '6.11.0'
+                cache: true
 
             - name: Generate documentation
               run: |
-                  /usr/lib/qt6/bin/qdoc doc/config/controllable.qdocconf
+                  qdoc doc/config/controllable.qdocconf
 
             - name: Upload Pages artifact
               uses: actions/upload-pages-artifact@v3
